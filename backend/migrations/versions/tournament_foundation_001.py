@@ -122,7 +122,7 @@ def upgrade():
         sa.Column('team_id', sa.String(36),
                   sa.ForeignKey('teams.id', ondelete='CASCADE'), nullable=False),
         sa.Column('status', sa.String(20), nullable=False, server_default='INVITED'),
-        sa.Column('invited_by_organizer', sa.Boolean(), nullable=False, server_default=sa.text('0')),
+        sa.Column('invited_by_organizer', sa.Boolean(), nullable=False, server_default=sa.false()),
         sa.Column('entry_payment_id', sa.String(36),
                   sa.ForeignKey('payments.id', ondelete='SET NULL'), nullable=True),
         sa.Column('message', sa.Text(), nullable=True),
