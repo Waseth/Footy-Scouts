@@ -29,9 +29,6 @@ class Player(db.Model):
     updated_at = db.Column(db.DateTime, default=lambda: datetime.now(timezone.utc),
                            onupdate=lambda: datetime.now(timezone.utc))
 
-    # backref ('player_profile') is now declared on User.
-    user = db.relationship('User', foreign_keys=[user_id])
-
     __table_args__ = (
         Index('idx_players_user_id', 'user_id'),
         Index('idx_players_position', 'position'),

@@ -28,7 +28,7 @@ class Team(db.Model):
                            onupdate=lambda: datetime.now(timezone.utc))
 
     # backref ('captain') is now declared on User.
-    captain = db.relationship('User', foreign_keys=[captain_user_id])
+    # captain = db.relationship('User', foreign_keys=[captain_user_id])
     members = db.relationship('TeamMember', backref='team', lazy='dynamic',
                               cascade='all, delete-orphan')
 
@@ -111,7 +111,7 @@ class TeamMember(db.Model):
     removed_at = db.Column(db.DateTime, nullable=True)
 
     # backref ('user') is now declared on User (as team_memberships).
-    user = db.relationship('User', foreign_keys=[user_id])
+    # user = db.relationship('User', foreign_keys=[user_id])
 
     __table_args__ = (
         UniqueConstraint('team_id', 'user_id', name='uq_team_member'),

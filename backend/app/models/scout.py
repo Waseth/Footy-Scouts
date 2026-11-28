@@ -34,7 +34,7 @@ class Scout(db.Model):
                            onupdate=lambda: datetime.now(timezone.utc))
 
     # backref ('scout_profile') is now declared on User.
-    user = db.relationship('User', foreign_keys=[user_id])
+    # user = db.relationship('User', foreign_keys=[user_id])
     verifier = db.relationship('User', foreign_keys=[verified_by])
 
     __table_args__ = (
