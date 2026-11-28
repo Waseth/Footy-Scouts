@@ -27,8 +27,8 @@ class Team(db.Model):
     updated_at = db.Column(db.DateTime, default=lambda: datetime.now(timezone.utc),
                            onupdate=lambda: datetime.now(timezone.utc))
 
-    captain = db.relationship('User', foreign_keys=[captain_user_id],
-                              backref=db.backref('captained_teams', lazy='dynamic'))
+    # backref ('captain') is now declared on User.
+    captain = db.relationship('User', foreign_keys=[captain_user_id])
     members = db.relationship('TeamMember', backref='team', lazy='dynamic',
                               cascade='all, delete-orphan')
 
@@ -54,7 +54,6 @@ class Team(db.Model):
             TournamentTeam.STATUS_ACCEPTED,
             TournamentTeam.STATUS_REGISTERED,
         ]
-        # Query the model directly — self.tournament_entries is a plain list
         entry = (
             TournamentTeam.query
             .filter(
@@ -111,6 +110,7 @@ class TeamMember(db.Model):
     joined_at = db.Column(db.DateTime, default=lambda: datetime.now(timezone.utc))
     removed_at = db.Column(db.DateTime, nullable=True)
 
+    # backref ('user') is now declared on User (as team_memberships).
     user = db.relationship('User', foreign_keys=[user_id])
 
     __table_args__ = (

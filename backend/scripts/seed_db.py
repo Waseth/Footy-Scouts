@@ -40,15 +40,31 @@ def seed_admin(app):
     admin_password = app.config.get('ADMIN_PASSWORD')
     first_name     = app.config.get('ADMIN_FIRST_NAME', 'Super')
     last_name      = app.config.get('ADMIN_LAST_NAME', 'Admin')
+    reset_flag     = os.environ.get('RESET_ADMIN_PASSWORD', '').lower() in ('1', 'true', 'yes')
 
     if not admin_email or not admin_password:
-        print("   ADMIN_EMAIL / ADMIN_PASSWORD not set in .env — skipping admin seed.")
+        print("  ADMIN_EMAIL / ADMIN_PASSWORD not set in .env — skipping admin seed.")
         return
 
     existing = User.query.filter_by(email=admin_email).first()
+
     if existing:
-        print(f"  Admin user '{admin_email}' already exists.")
+        if reset_flag:
+            existing.set_password(admin_password)
+            existing.is_active = True
+            existing.is_verified = True
+            existing.is_approved = True
+            # Make sure they still have the ADMIN role
+            admin_role = Role.query.filter_by(name='ADMIN').first()
+            if admin_role and existing.role_id != admin_role.id:
+                existing.role_id = admin_role.id
+            db.session.commit()
+            print(f"  Admin password RESET for: {admin_email}")
+        else:
+            print(f"  Admin user '{admin_email}' already exists (no reset requested).")
         return
+
+
 
     admin_role = Role.query.filter_by(name='ADMIN').first()
     if not admin_role:
@@ -233,9 +249,13 @@ def seed_demo_data(app):
             tournament_name=t["tournament_name"],
             tournament_type=t["tournament_type"],
             location=t["location"],
-            team_entry_fee=1000,
-            fee_currency="KES",
             description=f"Demo tournament: {t['tournament_name']}.",
+            required_teams=8,
+            min_players_per_team=5,
+            max_players_per_team=11,
+            team_entry_fee=1000,
+            platform_fee_per_team=0,
+            fee_currency="KES",
             start_date=t["start_date"],
             end_date=t["end_date"],
             registration_deadline=t["registration_deadline"],

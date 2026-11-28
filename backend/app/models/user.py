@@ -48,12 +48,54 @@ class User(db.Model):
                            onupdate=lambda: datetime.now(timezone.utc))
     last_login = db.Column(db.DateTime, nullable=True)
 
-    subscription = db.relationship('Subscription', backref='user', uselist=False, lazy='joined')
-    payments = db.relationship('Payment', backref='user', lazy='dynamic')
-    sent_messages = db.relationship('Message', foreign_keys='Message.sender_id', backref='sender', lazy='dynamic')
-    received_messages = db.relationship('Message', foreign_keys='Message.recipient_id', backref='recipient', lazy='dynamic')
-    notifications = db.relationship('Notification', backref='user', lazy='dynamic')
-    media_uploads = db.relationship('MediaUpload', backref='user', lazy='dynamic')
+    # ── Relationships ──────────────────────────────────────────
+    # passive_deletes=True: SQLAlchemy will NOT try to NULL out the
+    # child FK; it relies on the DB-level ondelete='CASCADE'.
+    # cascade='all, delete-orphan': when SQLAlchemy does load children,
+    # it deletes them instead of orphaning.
+    subscription = db.relationship(
+        'Subscription', backref='user', uselist=False, lazy='joined',
+        cascade='all, delete-orphan', passive_deletes=True,
+    )
+    payments = db.relationship(
+        'Payment', backref='user', lazy='dynamic',
+        cascade='all, delete-orphan', passive_deletes=True,
+    )
+    sent_messages = db.relationship(
+        'Message', foreign_keys='Message.sender_id', backref='sender', lazy='dynamic',
+        cascade='all, delete-orphan', passive_deletes=True,
+    )
+    received_messages = db.relationship(
+        'Message', foreign_keys='Message.recipient_id', backref='recipient', lazy='dynamic',
+        cascade='all, delete-orphan', passive_deletes=True,
+    )
+    notifications = db.relationship(
+        'Notification', backref='user', lazy='dynamic',
+        cascade='all, delete-orphan', passive_deletes=True,
+    )
+    media_uploads = db.relationship(
+        'MediaUpload', backref='user', lazy='dynamic',
+        cascade='all, delete-orphan', passive_deletes=True,
+    )
+
+    # Profiles and team relationships (previously defined via backref on
+    # the child side — moved here so cascade/passive_deletes apply).
+    player_profile = db.relationship(
+        'Player', backref='user', uselist=False,
+        cascade='all, delete-orphan', passive_deletes=True,
+    )
+    scout_profile = db.relationship(
+        'Scout', foreign_keys='Scout.user_id', backref='user', uselist=False,
+        cascade='all, delete-orphan', passive_deletes=True,
+    )
+    captained_teams = db.relationship(
+        'Team', foreign_keys='Team.captain_user_id', backref='captain', lazy='dynamic',
+        cascade='all, delete-orphan', passive_deletes=True,
+    )
+    team_memberships = db.relationship(
+        'TeamMember', foreign_keys='TeamMember.user_id', backref='user', lazy='dynamic',
+        cascade='all, delete-orphan', passive_deletes=True,
+    )
 
     __table_args__ = (
         Index('idx_users_email', 'email'),
@@ -125,7 +167,6 @@ class User(db.Model):
             'is_premium': self.is_premium(),
             'created_at': self.created_at.isoformat() if self.created_at else None,
             'last_login': self.last_login.isoformat() if self.last_login else None,
-            # 🆕 Profile existence flags — frontend uses these to enforce onboarding
             'has_player_profile': self.has_player_capability(),
             'has_scout_profile': self.has_scout_capability(),
             'has_institution_profile': self.has_institution_capability(),

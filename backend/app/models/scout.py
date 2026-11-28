@@ -17,9 +17,7 @@ class Scout(db.Model):
     country = db.Column(db.String(100))
     city = db.Column(db.String(100))
 
-    # Public contact (shown to owner + premium viewers only)
     contact_number = db.Column(db.String(30))
-    # For Call/WhatsApp buttons — required for verified scouts
     phone_number = db.Column(db.String(30))
 
     biography = db.Column(db.Text)
@@ -35,8 +33,8 @@ class Scout(db.Model):
     updated_at = db.Column(db.DateTime, default=lambda: datetime.now(timezone.utc),
                            onupdate=lambda: datetime.now(timezone.utc))
 
-    user = db.relationship('User', foreign_keys=[user_id],
-                           backref=db.backref('scout_profile', uselist=False))
+    # backref ('scout_profile') is now declared on User.
+    user = db.relationship('User', foreign_keys=[user_id])
     verifier = db.relationship('User', foreign_keys=[verified_by])
 
     __table_args__ = (
@@ -50,14 +48,6 @@ class Scout(db.Model):
         return f'<Scout {self.scout_name}>'
 
     def to_dict(self, viewer=None, viewer_is_authenticated=False, public=True):
-        """
-        Tiered serialization.
-
-        Guest:           name, type, agency, country, city, bio, picture, verified
-        Registered:      above + is_premium flag
-        Owner:           + contact_number, phone_number, email
-        Premium viewer:  + contact_number, phone_number (but NOT email)
-        """
         is_owner = (
             viewer is not None
             and viewer_is_authenticated
@@ -88,7 +78,6 @@ class Scout(db.Model):
             data['user_id'] = self.user_id
             data['is_premium'] = self.user.is_premium() if self.user else False
 
-        # Contact info: owner OR premium viewer only
         if is_owner or is_premium_viewer or not public:
             data['contact_number'] = self.contact_number
             data['phone_number'] = self.phone_number

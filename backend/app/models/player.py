@@ -29,7 +29,8 @@ class Player(db.Model):
     updated_at = db.Column(db.DateTime, default=lambda: datetime.now(timezone.utc),
                            onupdate=lambda: datetime.now(timezone.utc))
 
-    user = db.relationship('User', backref=db.backref('player_profile', uselist=False))
+    # backref ('player_profile') is now declared on User.
+    user = db.relationship('User', foreign_keys=[user_id])
 
     __table_args__ = (
         Index('idx_players_user_id', 'user_id'),
@@ -86,7 +87,6 @@ class Player(db.Model):
             'requires_login_for_full_details': not viewer_is_authenticated,
         }
 
-        # Registered users get "full details" (still not contact info)
         if viewer_is_authenticated:
             data.update({
                 'user_id': self.user_id,
@@ -96,15 +96,8 @@ class Player(db.Model):
                 'school': self.school,
             })
 
-        viewer_is_scout_or_inst = bool(
-            viewer_is_authenticated
-            and viewer.is_approved
-            and viewer is not None
-            and (viewer.has_scout_capability() or viewer.has_institution_capability())
-        )
-
-        # Owner or explicit override, or a scout/institution viewing a player who allows it
-        if is_owner or include_contact or (viewer_is_scout_or_inst and self.show_contact):
+        # Owner or explicit override → contact info
+        if is_owner or include_contact:
             data.update({
                 'contact_number': self.contact_number,
                 'email': self.user.email if self.user else None,
